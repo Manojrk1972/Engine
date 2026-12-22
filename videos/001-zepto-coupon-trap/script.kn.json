@@ -1,0 +1,18 @@
+{
+  "language": "kn",
+  "voiceoverFile": "videos/001-zepto-coupon-trap/kn/vo-kn.wav",
+  "timestampsFile": "videos/001-zepto-coupon-trap/timestamps.kn.json",
+  "alignmentMethod": "acoustic-forced-align-dp",
+  "durationSeconds": 50.39,
+  "durationInFrames": 1527,
+  "fps": 30,
+  "cues": [
+    { "id": "s1", "startSec": 0.0, "endSec": 6.5, "startFrame": 0, "endFrame": 195, "subBeatFrame": 96, "note": "Cart items + check coupon (0.00s -> 5.96s)" },
+    { "id": "s2", "startSec": 6.5, "endSec": 15.0, "startFrame": 195, "endFrame": 450, "subBeatFrame": 317, "note": "₹20@6.82s(f205) -> condition@9.05s -> +₹100@10.68s(f320)" },
+    { "id": "s3", "startSec": 15.0, "endSec": 22.48, "startFrame": 450, "endFrame": 674, "subBeatFrame": 562, "note": "+₹100@17.24s(f517) -> ₹20 unlock@18.84s(f565)" },
+    { "id": "s4", "startSec": 22.48, "endSec": 31.08, "startFrame": 674, "endFrame": 932, "subBeatFrame": 825, "note": "Checkout -> ₹5@27.61s(f828) .. ₹50@28.73s(f862)" },
+    { "id": "s5", "startSec": 31.08, "endSec": 39.8, "startFrame": 932, "endFrame": 1194, "subBeatFrame": 1114, "note": "Empathy -> +₹10 tick@37.22s(f1117)" },
+    { "id": "s6", "startSec": 39.8, "endSec": 48.9, "startFrame": 1194, "endFrame": 1467, "subBeatFrame": 1405, "note": "₹20@41.81s(f1254), ₹100@43.13s(f1294), ₹10@46.93s(f1408)" },
+    { "id": "s7", "startSec": 48.9, "endSec": 50.9, "startFrame": 1467, "endFrame": 1527, "subBeatFrame": 1467, "note": "Punchline: Idyav logic guru?@48.94s(f1468)" }
+  ]
+}

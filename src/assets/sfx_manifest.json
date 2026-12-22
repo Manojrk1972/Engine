@@ -1,0 +1,265 @@
+{
+  "sourceLibrary": "D:\\Youtube_Studio\\1000+UR.FASTEDITOR SFX",
+  "totalAudioFilesIndexed": 935,
+  "categoryCounts": {
+    "ambience": 42,
+    "bell_notif": 13,
+    "camera": 17,
+    "cash_coin": 6,
+    "click": 55,
+    "glitch": 45,
+    "gun": 47,
+    "hit": 66,
+    "meme": 76,
+    "misc": 187,
+    "pop": 8,
+    "riser": 46,
+    "transition": 35,
+    "whoosh": 292
+  },
+  "curatedCount": 28,
+  "curated": {
+    "whoosh_soft": {
+      "file": "sfx/whoosh_soft.wav",
+      "event": "whoosh",
+      "source": "450 cinematic sound effects\\Whoosh Swoosh sounds - pack 6\\Soft_Whoosh_12.wav",
+      "sizeBytes": 1728736
+    },
+    "whoosh_airy": {
+      "file": "sfx/whoosh_airy.wav",
+      "event": "whoosh",
+      "source": "336 SFX\\MIX\\AIRY WHOOSH (1).wav",
+      "sizeBytes": 3115082
+    },
+    "whoosh_deep": {
+      "file": "sfx/whoosh_deep.wav",
+      "event": "whoosh",
+      "source": "336 SFX\\WHOOSHES\\Deep whoosh.wav",
+      "sizeBytes": 882044
+    },
+    "whoosh_fast": {
+      "file": "sfx/whoosh_fast.wav",
+      "event": "whoosh",
+      "source": "450 cinematic sound effects\\Swishes\\Fast swish.wav",
+      "sizeBytes": 109872
+    },
+    "whoosh_cinematic": {
+      "file": "sfx/whoosh_cinematic.wav",
+      "event": "whoosh",
+      "source": "450 cinematic sound effects\\Cinematic Whoosh Swoosh Sounds - pack 2\\Cinematic Whoosh 01.wav",
+      "sizeBytes": 455488
+    },
+    "stamp_deep": {
+      "file": "sfx/stamp_deep.wav",
+      "event": "stamp",
+      "source": "336 SFX\\HITS\\Deep solid hit.wav",
+      "sizeBytes": 540720
+    },
+    "stamp_hit": {
+      "file": "sfx/stamp_hit.wav",
+      "event": "stamp",
+      "source": "336 SFX\\HITS\\Deep hit.wav",
+      "sizeBytes": 1853248
+    },
+    "hit_boom_soft": {
+      "file": "sfx/hit_boom_soft.wav",
+      "event": "hit",
+      "source": "336 SFX\\MIX\\Cinematic Boom Soft.wav",
+      "sizeBytes": 2743024
+    },
+    "hit_impact": {
+      "file": "sfx/hit_impact.wav",
+      "event": "hit",
+      "source": "450 cinematic sound effects\\Epic Cinematic Trailer Impact - Pack 2\\Epic Cinematic Trailer Impact - 01.wav",
+      "sizeBytes": 955790
+    },
+    "hit_sub_drop": {
+      "file": "sfx/hit_sub_drop.wav",
+      "event": "hit",
+      "source": "450 cinematic sound effects\\Cinematic Sub Drop\\Cinematic Sub Drop - 01.wav",
+      "sizeBytes": 700594
+    },
+    "hit_whoosh": {
+      "file": "sfx/hit_whoosh.wav",
+      "event": "hit",
+      "source": "336 SFX\\HITS\\Whoosh hit.wav",
+      "sizeBytes": 705644
+    },
+    "tick_click_01": {
+      "file": "sfx/tick_click_01.wav",
+      "event": "tick",
+      "source": "450 cinematic sound effects\\Clicks\\Click_01.wav",
+      "sizeBytes": 198496
+    },
+    "tick_click_02": {
+      "file": "sfx/tick_click_02.wav",
+      "event": "tick",
+      "source": "450 cinematic sound effects\\Clicks\\Click_02.wav",
+      "sizeBytes": 88244
+    },
+    "tick_button": {
+      "file": "sfx/tick_button.wav",
+      "event": "tick",
+      "source": "450 cinematic sound effects\\Buttons\\Button_01.wav",
+      "sizeBytes": 352844
+    },
+    "tick_type": {
+      "file": "sfx/tick_type.wav",
+      "event": "tick",
+      "source": "450 cinematic sound effects\\Digital HUD Interface Sounds\\Digital Type Text.wav",
+      "sizeBytes": 1580850
+    },
+    "tick_clock": {
+      "file": "sfx/tick_clock.mp3",
+      "event": "tick",
+      "source": "450 cinematic sound effects\\mix\\dragon-studio-clock-ticking-down-376897.mp3",
+      "sizeBytes": 287555
+    },
+    "pop_bubble": {
+      "file": "sfx/pop_bubble.mp3",
+      "event": "pop",
+      "source": "336 SFX\\MIX\\bubble-pop-293342.mp3",
+      "sizeBytes": 29184
+    },
+    "pop_surprise": {
+      "file": "sfx/pop_surprise.mp3",
+      "event": "pop",
+      "source": "336 SFX\\memes\\Surprise Pop.mp3",
+      "sizeBytes": 22529
+    },
+    "tear_swish": {
+      "file": "sfx/tear_swish.wav",
+      "event": "tear",
+      "source": "450 cinematic sound effects\\Swishes\\Fast zing.wav",
+      "sizeBytes": 403642
+    },
+    "camera_shutter": {
+      "file": "sfx/camera_shutter.wav",
+      "event": "camera",
+      "source": "450 cinematic sound effects\\Camera\\camera-shutter-click.wav",
+      "sizeBytes": 275802
+    },
+    "camera_film": {
+      "file": "sfx/camera_film.mp3",
+      "event": "camera",
+      "source": "336 SFX\\MIX\\8mm-film-camera-6446.mp3",
+      "sizeBytes": 721440
+    },
+    "riser_quick": {
+      "file": "sfx/riser_quick.wav",
+      "event": "riser",
+      "source": "336 SFX\\MIX\\QUICK RISER (7).wav",
+      "sizeBytes": 658202
+    },
+    "riser_deep": {
+      "file": "sfx/riser_deep.wav",
+      "event": "riser",
+      "source": "336 SFX\\RISERS\\01_RISER\\Deep riser.wav",
+      "sizeBytes": 918888
+    },
+    "riser_wind": {
+      "file": "sfx/riser_wind.wav",
+      "event": "riser",
+      "source": "336 SFX\\RISERS\\04 WIND RISER\\Wind riser.wav",
+      "sizeBytes": 1464452
+    },
+    "glitch_trans": {
+      "file": "sfx/glitch_trans.wav",
+      "event": "glitch",
+      "source": "450 cinematic sound effects\\Glitch transition sounds\\T1.wav",
+      "sizeBytes": 311750
+    },
+    "cash_kaching": {
+      "file": "sfx/cash_kaching.mp3",
+      "event": "cash",
+      "source": "450 cinematic sound effects\\mix\\dragon-studio-cash-register-kaching-376867.mp3",
+      "sizeBytes": 35108
+    },
+    "bell_clean": {
+      "file": "sfx/bell_clean.wav",
+      "event": "bell",
+      "source": "450 cinematic sound effects\\Bells\\Bells 01.wav",
+      "sizeBytes": 444192
+    },
+    "ambience_tension": {
+      "file": "sfx/ambience_tension.mp3",
+      "event": "ambience",
+      "source": "450 cinematic sound effects\\horror & tension\\freesound_community-tension-build-6035.mp3",
+      "sizeBytes": 505344
+    }
+  },
+  "eventAliases": {
+    "stamp": "stamp_deep",
+    "whoosh": "whoosh_soft",
+    "tick": "tick_click_01",
+    "tear": "tear_swish",
+    "pop": "pop_bubble",
+    "riser": "riser_quick",
+    "hit": "hit_boom_soft",
+    "glitch": "glitch_trans",
+    "camera": "camera_shutter",
+    "cash": "cash_kaching",
+    "bell": "bell_clean",
+    "ambience": "ambience_tension"
+  },
+  "notes": {
+    "tear": "No literal paper-tear SFX file exists in 1000+UR.FASTEDITOR SFX; mapped to crisp Fast zing.wav swish as fallback."
+  },
+  "folders": {
+    "230 mixed sound effcts": 124,
+    "230 mixed sound effcts\\100 famous sound effects": 10,
+    "230 mixed sound effcts\\faaaaaah": 5,
+    "336 SFX\\ELEMENT\\FIRE": 9,
+    "336 SFX\\ELEMENT\\SUBWAY": 7,
+    "336 SFX\\ELEMENT\\TRAIN": 5,
+    "336 SFX\\ELEMENT\\WATER": 6,
+    "336 SFX\\GUN SFX\\Machineguns": 5,
+    "336 SFX\\GUN SFX\\Pistols": 6,
+    "336 SFX\\GUN SFX\\Rifles\\AK47": 4,
+    "336 SFX\\GUN SFX\\Rifles\\AUG": 2,
+    "336 SFX\\GUN SFX\\Rifles\\Famas": 2,
+    "336 SFX\\GUN SFX\\Rifles\\M14": 1,
+    "336 SFX\\GUN SFX\\Rifles\\M16": 2,
+    "336 SFX\\GUN SFX\\Rifles\\P90": 2,
+    "336 SFX\\GUN SFX\\Rocket Launchers": 3,
+    "336 SFX\\GUN SFX\\Shotguns": 6,
+    "336 SFX\\GUN SFX\\SMG": 6,
+    "336 SFX\\GUN SFX\\Snipers": 6,
+    "336 SFX\\HITS": 28,
+    "336 SFX\\memes": 71,
+    "336 SFX\\MIX": 96,
+    "336 SFX\\RISERS\\01_RISER": 20,
+    "336 SFX\\RISERS\\03 BELL RISER": 7,
+    "336 SFX\\RISERS\\04 WIND RISER": 3,
+    "336 SFX\\RISERS\\05WATER RISER": 3,
+    "336 SFX\\SLOW MOTION": 12,
+    "336 SFX\\WHOOSHES": 22,
+    "450 cinematic sound effects\\Bells": 5,
+    "450 cinematic sound effects\\Buttons": 10,
+    "450 cinematic sound effects\\Camera": 16,
+    "450 cinematic sound effects\\Cinematic Sub Drop": 5,
+    "450 cinematic sound effects\\Cinematic Whoosh Swoosh Sounds - pack 1": 10,
+    "450 cinematic sound effects\\Cinematic Whoosh Swoosh Sounds - pack 2": 10,
+    "450 cinematic sound effects\\Cinematic Whoosh Swoosh Sounds - pack 3": 10,
+    "450 cinematic sound effects\\Cinematic Whoosh Swoosh Sounds - pack 4": 10,
+    "450 cinematic sound effects\\Cinematic Whoosh Swoosh Sounds - pack 5": 9,
+    "450 cinematic sound effects\\Clicks": 16,
+    "450 cinematic sound effects\\Digital HUD Interface Sounds": 10,
+    "450 cinematic sound effects\\Dramatic Horn Transitions": 5,
+    "450 cinematic sound effects\\Epic Cinematic Trailer Impact - Pack 2": 5,
+    "450 cinematic sound effects\\Glitch Sound Effects Pack": 30,
+    "450 cinematic sound effects\\Glitch transition sounds": 10,
+    "450 cinematic sound effects\\horror & tension": 15,
+    "450 cinematic sound effects\\mix": 46,
+    "450 cinematic sound effects\\Subdrop Low": 10,
+    "450 cinematic sound effects\\Subdrop Low+Hi": 7,
+    "450 cinematic sound effects\\Swishes": 16,
+    "450 cinematic sound effects\\Swoosh sounds - pack 1": 10,
+    "450 cinematic sound effects\\Swoosh Sounds - pack 2": 10,
+    "450 cinematic sound effects\\Swoosh Sounds - pack 3": 10,
+    "450 cinematic sound effects\\Transition Sound Effects": 142,
+    "450 cinematic sound effects\\Whoosh Swoosh Sounds - pack 4": 10,
+    "450 cinematic sound effects\\Whoosh Swoosh sounds - pack 5": 10,
+    "450 cinematic sound effects\\Whoosh Swoosh sounds - pack 6": 15
+  }
+}

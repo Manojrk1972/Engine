@@ -1,0 +1,55 @@
+{
+  "title": "The ₹20 Coupon Trap",
+  "chapters": {
+    "s1": "01 / CART CHECK",
+    "s2": "02 / THE CATCH",
+    "s3": "03 / IMPULSE ADD",
+    "s4": "04 / CHECKOUT TIP",
+    "s5": "05 / EMPATHY TAP",
+    "s6": "06 / REAL MATH",
+    "s7": "07 / THE LOGIC"
+  },
+  "scenes": {
+    "s1": {
+      "headline": "Cart Full. Coupon?",
+      "subhead": "Checking for a quick deal before checkout",
+      "tag": "ZEPTO CART"
+    },
+    "s2": {
+      "badge": "COUPON UNLOCK",
+      "discountLabel": "OFF",
+      "conditionLabel": "CONDITION",
+      "conditionText": "Add more items to unlock",
+      "stamp": "LOCKED"
+    },
+    "s3": {
+      "headline": "Unlocked. Worth It?",
+      "addedLabel": "EXTRA ADDED",
+      "savedLabel": "COUPON SAVED",
+      "status": "NEEDED? NO."
+    },
+    "s4": {
+      "headline": "Final Checkout",
+      "subhead": "Delivery Partner Tip Prompt",
+      "rangeLabel": "TIP RANGE"
+    },
+    "s5": {
+      "headline": "Sun. Rain. Respect.",
+      "tag": "DELIVERY PARTNER",
+      "action": "TIPPED"
+    },
+    "s6": {
+      "headline": "Follow The Money",
+      "extraLabel": "Extra Spend",
+      "tipLabel": "Delivery Tip",
+      "savedLabel": "Coupon Saved",
+      "netLabel": "NET EXTRA PAID",
+      "stamp": "TRAP"
+    },
+    "s7": {
+      "headline": "Where Is The Logic?",
+      "subhead": "Saved ₹20. Paid ₹90 Extra.",
+      "cta": "CHECK THE CART FIRST"
+    }
+  }
+}

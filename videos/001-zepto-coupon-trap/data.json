@@ -1,0 +1,61 @@
+{
+  "videoId": "001-zepto-coupon-trap",
+  "locale": "en-IN",
+  "currency": "INR",
+  "figures": {
+    "couponDiscount": 20,
+    "extraSpendRequired": 100,
+    "tipMin": 5,
+    "tipMax": 50,
+    "tipSelected": 10,
+    "netExtraOutflow": 90,
+    "effectiveDiscountVsExtraPct": 20,
+    "extraSpendToDiscountRatio": 5
+  },
+  "sources": [
+    {
+      "id": "src-script",
+      "title": "Illustrative Quick-Commerce Checkout Scenario (Script Example)",
+      "date": "2026-12-21",
+      "estimated": true
+    },
+    {
+      "id": "src-psych",
+      "title": "Mental Accounting & Decoy Threshold Pricing Pattern",
+      "date": "2026-12-21",
+      "estimated": false
+    }
+  ],
+  "assets": {
+    "shared": [
+      {
+        "file": "videos/001-zepto-coupon-trap/shared/cart-grocery.jpg",
+        "alt": "Smartphone grocery cart next to everyday items on a wooden table",
+        "credit": "Original generated editorial visual",
+        "license": "Original / Full rights"
+      },
+      {
+        "file": "videos/001-zepto-coupon-trap/shared/delivery-rider.jpg",
+        "alt": "Delivery partner riding a scooter in city drizzle",
+        "credit": "Original generated editorial visual",
+        "license": "Original / Full rights"
+      }
+    ],
+    "kn": [
+      {
+        "file": "videos/001-zepto-coupon-trap/kn/vo-kn.wav",
+        "alt": "Kannada voiceover narration (50.39s, 24kHz mono PCM)",
+        "credit": "User-provided original VO",
+        "license": "Original / Full rights"
+      }
+    ],
+    "te": [
+      {
+        "file": "videos/001-zepto-coupon-trap/te/vo-te.wav",
+        "alt": "Telugu voiceover narration (44.61s, 24kHz mono PCM)",
+        "credit": "User-provided original VO",
+        "license": "Original / Full rights"
+      }
+    ]
+  }
+}

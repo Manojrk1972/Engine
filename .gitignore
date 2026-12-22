@@ -1,0 +1,31 @@
+# Node / Remotion
+node_modules/
+out/
+dist/
+.remotion/
+npm-debug.log*
+yarn-error.log*
+
+# Python / Parallax AI venv
+.venv/
+parallax/.venv/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Rendered temporary parallax outputs (re-generable from images)
+public/parallax/*.mp4
+public/parallax/*_depth_map.png
+parallax/output/
+
+# Optional raw full SFX vault (too large for main GitHub repo; keep curated public/sfx/)
+1000+UR.FASTEDITOR SFX/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.env
+.env.*
