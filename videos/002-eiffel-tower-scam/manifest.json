@@ -1,0 +1,41 @@
+{
+  "episode": "002-eiffel-tower-scam",
+  "title": "The Man Who Sold the Eiffel Tower Twice (Victor Lustig)",
+  "pillar": "traps+origins",
+  "format": "16:9",
+  "fps": 30,
+  "languages": {
+    "kn": {
+      "audioFile": "assets/kn/vo-kn.wav",
+      "durationSec": 224.28,
+      "durationInFrames": 6728,
+      "theme": "Dark Crimson Heist (Accent #FFD93D, Danger #E5254D, Dark #121216 -> #2A0E16)",
+      "layout": "Left-anchored Victor Lustig hero cutout, right-aligned typography, -1.8deg dossier tilt"
+    },
+    "te": {
+      "audioFile": "assets/te/vo-te.wav",
+      "durationSec": 222.21,
+      "durationInFrames": 6666,
+      "theme": "Brass Gold Noir (Accent #F2B632, Danger #D63A3A, Dark #0F1520 -> #241219)",
+      "layout": "Mirrored right-anchored Victor Lustig hero cutout, left-aligned typography, +1.8deg dossier tilt"
+    }
+  },
+  "bilingualDiffLog": [
+    "Palette shift: KN uses Vox Yellow (#FFD93D) + Crimson (#E5254D) vs TE Brass Gold (#F2B632) + Carmine (#D63A3A) & Slate Noir dark background",
+    "Layout mirroring: Hook and Villain Reveal mirror hero cutout left/right and horizontal flip",
+    "Dossier rotation polarity reversed (-1.8deg KN vs +1.8deg TE) and alternate case file badge label",
+    "100% independent audio cue alignment via align_script.py (different exact frame hits per language)"
+  ],
+  "assets": [
+    "eiffel_hero_fog.jpg",
+    "paris_1889_worlds_fair.jpg",
+    "eiffel_rust_closeup.jpg",
+    "hotel_crillon_room_1925.jpg",
+    "andre_trucks_eiffel_shock.jpg",
+    "steamship_atlantic_1925.jpg",
+    "alcatraz_cellblock_1930s.jpg",
+    "vintage_doc_paper.jpg",
+    "victor_lustig_cutout.png",
+    "andre_poisson_cutout.png"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "rule": "Check this index whenever a new video idea is proposed to avoid repeating topics, main characters, historical events, or twists. Even at 500+ episodes, scan title/tags/summary first.",
+  "episodes": [
+    {
+      "episode": "001-eiffel-tower-scam",
+      "title": "The Man Who Sold the Eiffel Tower Twice",
+      "pillar": "traps+origins",
+      "era": "1889-1935",
+      "country": "France / USA",
+      "mainEntities": ["Victor Lustig", "André Poisson", "Gustave Eiffel", "Eiffel Tower", "Alcatraz"],
+      "tags": ["con-artist", "scam", "heist", "paris", "eiffel-tower", "fake-official", "bribe", "alcatraz", "salesperson-twist"],
+      "summary": "In 1925, con artist Victor Lustig posed as a French government official with forged papers and sold the Eiffel Tower as scrap iron for $70,000 to André Poisson. Too embarrassed (and guilty of bribing) to report it, Lustig tried selling it a second time before fleeing to America, ending up in Alcatraz — with 'Salesperson' listed on his death certificate."
+    }
+  ]
+}

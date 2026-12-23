@@ -1,0 +1,29 @@
+{
+  "rule": "Before designing any new episode, inspect the last 15 entries and rotate away from repeating the same openingStyle, transitionSet, signatureGraphics, stampStyle, and outroStyle back-to-back.",
+  "lookbackWindow": 15,
+  "episodes": [
+    {
+      "episode": "001-eiffel-tower-scam",
+      "pillar": "traps+origins",
+      "palettes": {
+        "kn": "dark-crimson-vox-yellow (#121216 -> #2A0E16, #FFD93D, #E5254D)",
+        "te": "slate-noir-brass-gold (#0F1520 -> #241219, #F2B632, #D63A3A)"
+      },
+      "openingStyle": "aerial-night-dive -> foggy-cutout-left -> price-ticker -> tilted-SOLD-stamp",
+      "transitions": ["cut-flash", "crimson-siren-pulse", "steel-bar-slam"],
+      "signatureGraphics": [
+        "300m-vertical-blueprint-ruler",
+        "1889-1909-live-year-counter",
+        "scanner-beam-villain-reveal",
+        "3-step-con-plan-pills",
+        "typewriter-parchment-dossier",
+        "atlantic-escape-animated-map"
+      ],
+      "stampStyle": "heavy-bordered-tilted-ink-stamp-with-roughjs-marker-circle",
+      "outroStyle": "death-certificate-twist-reveal -> clean-centered-like-subscribe",
+      "cuts": 30,
+      "parallaxClips": 13,
+      "audioMode": "pure-voiceover-only (no SFX, no BGM)"
+    }
+  ]
+}

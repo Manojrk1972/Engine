@@ -13,10 +13,23 @@ parallax/.venv/
 *.py[cod]
 *.egg-info/
 
-# Rendered temporary parallax outputs (re-generable from images)
+# Rendered temporary parallax & video outputs (re-generable locally)
 public/parallax/*.mp4
+public/parallax/**/*.mp4
 public/parallax/*_depth_map.png
+public/parallax/**/*_depth_map.png
 parallax/output/
+videos/**/renders/**/*.mp4
+
+# Heavy episode raw media (stays safely on local D: drive; keep code/scripts/manifests on GitHub)
+public/videos/**/*.wav
+public/videos/**/*.mp3
+public/videos/**/*.png
+public/videos/**/*.jpg
+videos/**/assets/**/*.wav
+videos/**/assets/**/*.mp3
+videos/**/assets/**/*.png
+videos/**/assets/**/*.jpg
 
 # Optional raw full SFX vault (too large for main GitHub repo; keep curated public/sfx/)
 1000+UR.FASTEDITOR SFX/
