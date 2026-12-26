@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { AbsoluteFill, staticFile, useCurrentFrame } from "remotion";
 import { CHANNEL_PALETTE, FONTS, LAYOUT, PillarTheme } from "./themes";
 
 export type SceneShellProps = {
@@ -177,31 +177,20 @@ export const SceneShell: React.FC<SceneShellProps> = ({
         {chapterTag}
       </div>
 
-      {/* Subtle Procedural Film Grain */}
-      <svg
-        width="100%"
-        height="100%"
+      {/* Subtle Pre-Rendered Film Grain Tile (zero SVG feTurbulence overhead) */}
+      <div
         style={{
           position: "absolute",
-          inset: -50,
-          width: "calc(100% + 100px)",
-          height: "calc(100% + 100px)",
+          inset: -64,
+          backgroundImage: `url(${staticFile("assets/grain_tile.png")})`,
+          backgroundRepeat: "repeat",
+          backgroundSize: "256px 256px",
           opacity: theme.grainOpacity,
           pointerEvents: "none",
-          transform: `translate(${-gx * 0.2}px, ${-gy * 0.2}px)`,
+          transform: `translate3d(${-gx}px, ${-gy}px, 0)`,
+          willChange: "transform",
         }}
-      >
-        <filter id="engine-grain">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.82"
-            numOctaves={3}
-            stitchTiles="stitch"
-          />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#engine-grain)" />
-      </svg>
+      />
     </AbsoluteFill>
   );
 };

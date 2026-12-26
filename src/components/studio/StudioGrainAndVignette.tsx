@@ -1,13 +1,11 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { AbsoluteFill, staticFile, useCurrentFrame } from "remotion";
 
 export type StudioGrainAndVignetteProps = {
-  /** Grain opacity (recommended 0.03 - 0.05). */
+  /** Grain opacity (recommended 0.04 - 0.14 for overlay blend). */
   grainOpacity?: number;
-  /** Change turbulence seed every N frames for organic film feel. */
+  /** Shift cached grain tile every N frames for organic 24/15fps film feel. */
   grainStepFrames?: number;
-  /** SVG feTurbulence baseFrequency. */
-  baseFrequency?: number;
   /** Vignette edge darkness (0 - 1). */
   vignetteOpacity?: number;
   /** Inner transparent radius percentage of vignette (0 - 100). */
@@ -18,14 +16,19 @@ export type StudioGrainAndVignetteProps = {
   grainBlendMode?: React.CSSProperties["mixBlendMode"];
 };
 
+const GRAIN_OFFSETS = [
+  [0, 0], [-73, -41], [-149, -113], [-31, -197], [-211, -67],
+  [-97, -157], [-181, -23], [-53, -89], [-127, -223], [-17, -131],
+] as const;
+
 /**
- * Persistent low-opacity animated SVG <feTurbulence> film grain + subtle edge vignette.
- * Zero external assets, GPU-friendly, safe for 4 GB VRAM machines.
+ * Fast GPU-composited film grain + edge vignette.
+ * Uses a pre-rendered 256x256 PNG tile instead of live SVG <feTurbulence>,
+ * cutting Chromium frame render time dramatically on 5-8 min timelines.
  */
 export const StudioGrainAndVignette: React.FC<StudioGrainAndVignetteProps> = ({
-  grainOpacity = 0.04,
+  grainOpacity = 0.08,
   grainStepFrames = 2,
-  baseFrequency = 0.78,
   vignetteOpacity = 0.34,
   vignetteInnerPct = 52,
   vignetteColor = "0, 0, 0",
@@ -33,37 +36,29 @@ export const StudioGrainAndVignette: React.FC<StudioGrainAndVignetteProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const safeStep = Math.max(1, grainStepFrames);
-  const seed = Math.floor(frame / safeStep) % 97;
-  const filterId = `studio-grain-${seed}`;
+  const idx = Math.floor(frame / safeStep) % GRAIN_OFFSETS.length;
+  const [ox, oy] = GRAIN_OFFSETS[idx];
+
+  if (grainOpacity <= 0 && vignetteOpacity <= 0) {
+    return null;
+  }
 
   return (
-    <AbsoluteFill style={{ pointerEvents: "none" }}>
+    <AbsoluteFill style={{ pointerEvents: "none", overflow: "hidden" }}>
       {grainOpacity > 0 && (
-        <svg
-          width="100%"
-          height="100%"
+        <div
           style={{
             position: "absolute",
             inset: 0,
+            backgroundImage: `url(${staticFile("assets/grain_tile.png")})`,
+            backgroundRepeat: "repeat",
+            backgroundSize: "256px 256px",
+            backgroundPosition: `${ox}px ${oy}px`,
             opacity: grainOpacity,
             mixBlendMode: grainBlendMode,
             pointerEvents: "none",
           }}
-        >
-          <defs>
-            <filter id={filterId} x="0%" y="0%" width="100%" height="100%">
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency={baseFrequency}
-                numOctaves={2}
-                seed={seed}
-                stitchTiles="stitch"
-              />
-              <feColorMatrix type="saturate" values="0" />
-            </filter>
-          </defs>
-          <rect width="100%" height="100%" filter={`url(#${filterId})`} />
-        </svg>
+        />
       )}
 
       {vignetteOpacity > 0 && (

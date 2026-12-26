@@ -67,12 +67,6 @@
       "source": "336 SFX\\MIX\\Cinematic Boom Soft.wav",
       "sizeBytes": 2743024
     },
-    "hit_impact": {
-      "file": "sfx/hit_impact.wav",
-      "event": "hit",
-      "source": "450 cinematic sound effects\\Epic Cinematic Trailer Impact - Pack 2\\Epic Cinematic Trailer Impact - 01.wav",
-      "sizeBytes": 955790
-    },
     "hit_sub_drop": {
       "file": "sfx/hit_sub_drop.wav",
       "event": "hit",

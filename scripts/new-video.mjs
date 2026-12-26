@@ -2,10 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Zero-dependency per-video scaffolder for monetization-safe organization.
- * Usage: node scripts/new-video.mjs 001 mobile-margin-secret economics 16:9
+ * Kannada-only episode scaffolder (50/50 Kannada + English typography).
+ * Creates folder structure + a ready-to-edit composable Lego `timeline.json`.
+ *
+ * Usage:
+ *   node scripts/new-video.mjs 004 mysore-palace-mystery origins 16:9
  */
-const [, , num, slug, pillar = "economics", format = "16:9"] = process.argv;
+const [, , num, slug, pillar = "traps", format = "16:9"] = process.argv;
 
 if (!num || !slug) {
   console.error(
@@ -17,14 +20,13 @@ if (!num || !slug) {
 const folderName = `${num.padStart(3, "0")}-${slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-")}`;
 const root = process.cwd();
 const videoDir = path.join(root, "videos", folderName);
+const publicVideoDir = path.join(root, "public", "videos", folderName);
 const srcVideoDir = path.join(root, "src", "videos", folderName);
 
 const dirs = [
-  path.join(videoDir, "assets", "shared"),
-  path.join(videoDir, "assets", "kn"),
-  path.join(videoDir, "assets", "te"),
-  path.join(videoDir, "renders", "kn"),
-  path.join(videoDir, "renders", "te"),
+  path.join(videoDir, "assets"),
+  path.join(videoDir, "renders"),
+  path.join(publicVideoDir, "kn"),
   srcVideoDir,
 ];
 
@@ -34,21 +36,16 @@ for (const d of dirs) {
 
 const manifest = {
   id: folderName,
+  language: "kn",
+  typography: "50-50 kannada + english",
   createdAt: new Date().toISOString().slice(0, 10),
   pillar,
   format,
   status: "scaffolding",
   originalityProof: {
     scriptWrittenByHuman: true,
-    voiceoversRecordedSeparately: { kn: false, te: false },
+    voiceoverRecordedKn: false,
     assetLicensesLoggedInDataJson: false,
-  },
-  bilingualDiffChecklist: {
-    targetDiffPct: "20-30%",
-    accentOrPaletteShift: "",
-    mirroredOrAlternateLayouts: [],
-    swappedRegionalExamples: { kn: "", te: "" },
-    independentCueTiming: true,
   },
 };
 
@@ -62,10 +59,10 @@ fs.writeFileSync(
   JSON.stringify(
     {
       videoId: folderName,
-      locale: "en-IN",
+      locale: "kn-IN",
       figures: {},
       sources: [],
-      assets: { shared: [], kn: [], te: [] },
+      assets: [],
     },
     null,
     2
@@ -73,19 +70,51 @@ fs.writeFileSync(
 );
 
 fs.writeFileSync(
-  path.join(videoDir, "content.en.json"),
-  JSON.stringify({ chapters: {}, scenes: {} }, null, 2) + "\n"
-);
-
-fs.writeFileSync(
   path.join(videoDir, "script.kn.json"),
   JSON.stringify({ language: "kn", voiceoverFile: "", cues: [] }, null, 2) + "\n"
 );
 
+const timeline = {
+  id: folderName,
+  fps: 30,
+  width: format === "9:16" ? 1080 : 1920,
+  height: format === "9:16" ? 1920 : 1080,
+  audio: `videos/${folderName}/kn/vo-kn.wav`,
+  bgm: null,
+  style: {
+    palette: pillar,
+    grainOpacity: 0.08,
+    vignetteOpacity: 0.34,
+    accent: "#FFD93D",
+    danger: "#E5254D",
+    overlay: "ground_fog_drift",
+    overlayOpacity: 0.16,
+  },
+  sfx: [],
+  shots: [
+    {
+      at: "00:00:00",
+      dur: 150,
+      layout: "full-bleed",
+      motion: "push-in",
+      entry: "mask-reveal",
+      surface: "noir-dark",
+      asset: `videos/${folderName}/kn/s01.png`,
+      kicker: "ಕನ್ನಡ ಕಿಕರ್",
+      title: "ENGLISH HOOK",
+      subtitle: "50-50 ಕನ್ನಡ + English",
+      accent: "#FFD93D",
+    },
+  ],
+};
+
 fs.writeFileSync(
-  path.join(videoDir, "script.te.json"),
-  JSON.stringify({ language: "te", voiceoverFile: "", cues: [] }, null, 2) + "\n"
+  path.join(srcVideoDir, "timeline.json"),
+  JSON.stringify(timeline, null, 2) + "\n"
 );
 
-console.log(`Created video workspace:\n  - videos/${folderName}/\n  - src/videos/${folderName}/`);
-console.log(`Drop your assets into: videos/${folderName}/assets/`);
+console.log(`Created Kannada-only episode workspace:`);
+console.log(`  - videos/${folderName}/`);
+console.log(`  - public/videos/${folderName}/kn/`);
+console.log(`  - src/videos/${folderName}/timeline.json`);
+console.log(`Next: drop vo-kn.wav + images, edit timeline.json, run: npm run check-timeline -- src/videos/${folderName}/timeline.json`);

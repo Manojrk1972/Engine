@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Audio, staticFile } from "remotion";
 
 export type VoiceSegment = {
@@ -32,11 +32,37 @@ export const AudioBed: React.FC<AudioBedProps> = ({
   fadeFrames = 8,
   loop = true,
 }) => {
+  const sortedSegments = useMemo(
+    () =>
+      [...voiceSegments].sort(
+        (a, b) => a.startFrame - b.startFrame || a.endFrame - b.endFrame
+      ),
+    [voiceSegments]
+  );
+
   const computeVolume = (frame: number): number => {
-    if (voiceSegments.length === 0) return baseVolume;
+    const n = sortedSegments.length;
+    if (n === 0) return baseVolume;
+
+    // Binary search for the first segment whose endFrame + fadeFrames >= frame (O(log N))
+    let lo = 0;
+    let hi = n - 1;
+    let firstIdx = n;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (sortedSegments[mid].endFrame + fadeFrames >= frame) {
+        firstIdx = mid;
+        hi = mid - 1;
+      } else {
+        lo = mid + 1;
+      }
+    }
 
     let duckFactor = 0;
-    for (const seg of voiceSegments) {
+    for (let i = firstIdx; i < n; i++) {
+      const seg = sortedSegments[i];
+      if (seg.startFrame - fadeFrames > frame) break;
+
       if (frame >= seg.startFrame && frame <= seg.endFrame) {
         duckFactor = 1;
         break;

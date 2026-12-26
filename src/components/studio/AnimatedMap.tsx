@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { geoMercator, geoPath } from "d3";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
-import { evolvePath } from "@remotion/paths";
+import { getLength } from "@remotion/paths";
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import worldAtlas from "world-atlas/countries-110m.json";
 
@@ -33,6 +33,12 @@ export type AnimatedMapProps = {
   routeColor?: string;
 };
 
+// Decode static world atlas TopoJSON once at module scope (shared across all map mounts).
+const WORLD_COUNTRIES = feature(
+  worldAtlas as unknown as Topology<{ countries: GeometryCollection }>,
+  (worldAtlas as unknown as Topology<{ countries: GeometryCollection }>).objects.countries
+).features;
+
 /**
  * Johnny Harris-style animated vector map powered by d3-geo + topojson-client + world-atlas.
  * Lightweight, zero VRAM overhead, renders crisp at any resolution.
@@ -52,11 +58,8 @@ export const AnimatedMap: React.FC<AnimatedMapProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
-
-  const countries = useMemo(() => {
-    const topo = worldAtlas as unknown as Topology<{ countries: GeometryCollection }>;
-    return feature(topo, topo.objects.countries).features;
-  }, []);
+  const centerLon = center[0];
+  const centerLat = center[1];
 
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames - 1)], [0, 1], {
     extrapolateLeft: "clamp",
@@ -65,27 +68,44 @@ export const AnimatedMap: React.FC<AnimatedMapProps> = ({
 
   const currentScale = interpolate(progress, [0, 1], [scaleFrom, scaleTo]);
 
-  const projection = geoMercator()
-    .center(center)
-    .scale(currentScale)
-    .translate([width / 2, height / 2]);
+  const baseScale = Math.max(1, scaleFrom);
+  const zoomRatio = currentScale / baseScale;
 
-  const pathGenerator = geoPath().projection(projection);
+  const { basePaths, basePins, baseRouteD, routeLength } = useMemo(() => {
+    const proj = geoMercator()
+      .center([centerLon, centerLat])
+      .scale(baseScale)
+      .translate([width / 2, height / 2]);
+    const pathGen = geoPath().projection(proj);
+    const paths = WORLD_COUNTRIES.map((c, idx) => ({
+      key: c.id ?? idx,
+      d: pathGen(c) ?? "",
+      isHighlighted: String(c.id) === String(highlightId),
+    }));
+    const projected = pins
+      .map((p) => {
+        const xy = proj(p.coords);
+        if (!xy) return null;
+        return { ...p, bx: xy[0], by: xy[1] };
+      })
+      .filter((p): p is MapPin & { bx: number; by: number } => p !== null);
+    const route =
+      drawRoute && projected.length >= 2
+        ? projected
+            .map((p, i) => `${i === 0 ? "M" : "L"} ${p.bx.toFixed(1)} ${p.by.toFixed(1)}`)
+            .join(" ")
+        : "";
+    const length = route ? getLength(route) : 0;
+    return { basePaths: paths, basePins: projected, baseRouteD: route, routeLength: length };
+  }, [centerLon, centerLat, baseScale, width, height, highlightId, pins, drawRoute]);
 
-  const projectedPins = pins
-    .map((p) => {
-      const xy = projection(p.coords);
-      return xy ? { ...p, x: xy[0], y: xy[1] } : null;
-    })
-    .filter((p): p is MapPin & { x: number; y: number } => p !== null);
+  const projectedPins = basePins.map((p) => ({
+    ...p,
+    x: width / 2 + (p.bx - width / 2) * zoomRatio,
+    y: height / 2 + (p.by - height / 2) * zoomRatio,
+  }));
 
-  let routeD = "";
-  if (drawRoute && projectedPins.length >= 2) {
-    routeD = projectedPins
-      .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-      .join(" ");
-  }
-  const routeEvolved = routeD ? evolvePath(progress, routeD) : null;
+  const routeDashOffset = routeLength > 0 ? routeLength * (1 - progress) : 0;
 
   return (
     <svg
@@ -94,34 +114,35 @@ export const AnimatedMap: React.FC<AnimatedMapProps> = ({
       viewBox={`0 0 ${width} ${height}`}
       style={{ backgroundColor, display: "block" }}
     >
-      <g>
-        {countries.map((c, idx) => {
-          const isHighlighted = String(c.id) === String(highlightId);
-          return (
-            <path
-              key={c.id ?? idx}
-              d={pathGenerator(c) ?? ""}
-              fill={isHighlighted ? highlightColor : landColor}
-              fillOpacity={isHighlighted ? 0.32 : 1}
-              stroke={isHighlighted ? highlightColor : borderColor}
-              strokeWidth={isHighlighted ? 2.4 : 0.9}
-            />
-          );
-        })}
+      <g
+        style={{
+          transformOrigin: `${width / 2}px ${height / 2}px`,
+          transform: `scale(${zoomRatio})`,
+        }}
+      >
+        {basePaths.map((bp) => (
+          <path
+            key={bp.key}
+            d={bp.d}
+            fill={bp.isHighlighted ? highlightColor : landColor}
+            fillOpacity={bp.isHighlighted ? 0.32 : 1}
+            stroke={bp.isHighlighted ? highlightColor : borderColor}
+            strokeWidth={(bp.isHighlighted ? 2.4 : 0.9) / zoomRatio}
+          />
+        ))}
+        {baseRouteD && routeLength > 0 && (
+          <path
+            d={baseRouteD}
+            fill="none"
+            stroke={routeColor}
+            strokeWidth={5 / zoomRatio}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={routeLength}
+            strokeDashoffset={routeDashOffset}
+          />
+        )}
       </g>
-
-      {routeEvolved && (
-        <path
-          d={routeD}
-          fill="none"
-          stroke={routeColor}
-          strokeWidth={5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={routeEvolved.strokeDasharray}
-          strokeDashoffset={routeEvolved.strokeDashoffset}
-        />
-      )}
 
       {projectedPins.map((p, i) => (
         <g key={`${p.label}-${i}`}>

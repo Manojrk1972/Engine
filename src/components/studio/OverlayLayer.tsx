@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Img, OffthreadVideo, staticFile } from "remotion";
+import { AbsoluteFill, Img, Loop, OffthreadVideo, staticFile } from "remotion";
 
 export type OverlayId =
   | "drizzle_mist"
@@ -68,6 +68,11 @@ export const OverlayLayer: React.FC<OverlayLayerProps> = ({
   const resolvedPath = src ?? meta.file;
   const resolvedOpacity = opacity ?? meta.defaultOpacity;
   const resolvedBlend = blendMode ?? meta.defaultBlend;
+
+  if (!resolvedPath || resolvedOpacity <= 0) {
+    return null;
+  }
+
   const isImage = /\.(png|jpe?g|webp|gif)$/i.test(resolvedPath);
 
   return (
@@ -85,13 +90,21 @@ export const OverlayLayer: React.FC<OverlayLayerProps> = ({
           src={staticFile(resolvedPath)}
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
+      ) : loop ? (
+        <Loop durationInFrames={600}>
+          <OffthreadVideo
+            src={staticFile(resolvedPath)}
+            muted
+            playbackRate={playbackRate}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        </Loop>
       ) : (
         <OffthreadVideo
           src={staticFile(resolvedPath)}
           muted
           playbackRate={playbackRate}
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          {...(loop ? { loop: true } : {})}
         />
       )}
     </AbsoluteFill>

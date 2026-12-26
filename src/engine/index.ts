@@ -29,3 +29,13 @@ export type {
   TimestampsPayload,
   TimestampWord,
 } from "./timestamps";
+export { EpisodeRenderer, parseTimecodeToFrame } from "./lego/EpisodeRenderer";
+export type {
+  EpisodeStyle,
+  EpisodeTimeline,
+  EntryMode,
+  LayoutMode,
+  MotionMode,
+  SurfaceMode,
+  TimelineShot,
+} from "./lego/types";

@@ -1,7 +1,7 @@
 export { StudioGrainAndVignette } from "./StudioGrainAndVignette";
 export type { StudioGrainAndVignetteProps } from "./StudioGrainAndVignette";
 
-export { CameraRig, ZPlane } from "./CameraRig";
+export { CameraRig, CameraRig as CameraRig3D, ZPlane } from "./CameraRig";
 export type { CameraRigProps, ZPlaneProps } from "./CameraRig";
 
 export { MotionBlurCard } from "./MotionBlurCard";

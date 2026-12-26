@@ -1,6 +1,8 @@
 import { loadFont as loadJakarta } from "@remotion/google-fonts/PlusJakartaSans";
 import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 
+// Loaded once at module scope; @remotion/google-fonts caches woff2 files locally after
+// the first cold build/render. Keep weights/subsets minimal to reduce bundle & cold-start cost.
 const jakarta = loadJakarta("normal", {
   weights: ["600", "700", "800"],
   subsets: ["latin"],

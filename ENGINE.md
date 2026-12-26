@@ -1,6 +1,7 @@
-# Vox-Plus Channel Engine Documentation
+# Vox-Plus Kannada Engine Documentation
 
-Your Hollywood-grade, monetization-safe, bilingual Remotion production engine for **Economics**, **System & Traps**, **Hidden Engineering**, and **Weird Origins**.
+Lean, aligned reference for the active **Kannada-only (`50/50 Kannada + English`)** Remotion engine.
+*(Auto-loaded rulebook: [AGENTS.md](AGENTS.md). Legacy KN/TE episodes are archived in `archive/src-videos/`.)*
 
 ---
 
@@ -8,84 +9,33 @@ Your Hollywood-grade, monetization-safe, bilingual Remotion production engine fo
 
 | Capability | Details |
 |---|---|
-| **4 Pillar Visual Modes** | `economics` (Archival Cream `#F2EEE6`), `traps` (Dark Investigation `#141414 → #2A0F16`), `engineering` (Blueprint Navy `#15233B`), `origins` (Aged Sepia `#E9E4D9`) — one recognizable channel backbone, shifting atmosphere per topic. |
-| **Dual Native Formats** | **`16:9` Long-Form YouTube** (`1920×1080`, `30fps`) and **`9:16` Reel/Short Funnel** (`1080×1920`, `30fps`) with separate safe margins (never cropped). |
-| **Cross-Device YouTube Polish** | Built for **Phone** (`≥ 36px` key text, high contrast), **TV** (`96px` X / `54–96px` Y overscan safe, `112px` bottom clearance for scrubber & CC), **Tablet & Laptop** (`≥ 30%` open whitespace, crisp `3px` ink borders & `10px` hard shadows). |
-| **3-Layer Parallax System** | Background (`0.4x` scrolling `80px` grid + drifting ghost text), Midground (`1.0x` cards, torn-paper crimson halftone edge, navy corner wedge, sun circles), Foreground (`1.3x` headlines, stamps, dashed SVG arrows). |
-| **Continuous `<CameraRig>`** | Slow Ken Burns push-in (`1.00 → 1.06`), focal pan, and tight `6–7` frame impact micro-shakes (`≤ 8px`) on heavy slams/stamps. |
-| **Standard Media Treatment** | `<PhotoFrame>` enforces identical `12px` white mat, `3px` ink border, `10px 10px 0px` hard offset shadow, `±2.5°` seeded tilt, yellow tape strip, bottom-left mono label tag, and `color` / `broll` / `archive` filters. |
-| **Signature Primitives** | `MaskHeadline`, `InkStamp`, `DashedArrow`, `HighlightUnderline`, `SourceBadge`, and dev-only `<SafeZoneGuide />`. |
-| **Audio-Driven Precision** | **Primary (KN/TE):** `align_script.py` — deterministic acoustic-pause DP forced aligner (10ms RMS energy valleys + phonetic word weighting, ~0.3s, zero hallucinations, exact 2-decimal `start`/`end` & frames). **Fallback (EN / no script):** `get_timestamps.py` (`faster-whisper` `medium`, `cuda`, `int8_float16`, `word_timestamps=True` tuned for RTX 3050 4GB). Every Remotion pop-up, stamp, and SFX wires directly to `timestamps.json` via `secToFrame` / `localFrameFromSec`. |
-| **Automated QA Gate** | TypeScript strict check, ESLint, banned-API scan (`Math.random`, `setTimeout`, `setInterval`, `fetch`, `<img>`), hard-coded hex check, English-only on-screen text check, asset existence check, `calc.ts` math check, and visual still inspection before final MP4 render. |
+| **4 Pillar Visual Modes** | `economics` (Archival Cream `#F2EEE6`), `traps` (Dark Investigation `#141414 → #2A0F16`), `engineering` (Blueprint Navy `#15233B`), `origins` (Aged Sepia `#E9E4D9`) |
+| **80/20 Hybrid Lego Renderer** | `EpisodeRenderer` turns a compact `timeline.json` into a full episode using 7 layouts, 7 camera motions, 5 entries, and 5 surfaces. Hand-craft custom TSX only for 1–2 hero beats. |
+| **Dual Native Formats** | **`16:9` Long-Form** (`1920×1080 @ 30fps`) and **`9:16` Shorts** (`1080×1920 @ 30fps`), leaving bottom `112px` clear for YouTube CC/scrubber. |
+| **50/50 Kannada + English** | Bold `Noto Sans Kannada` kickers/subtitles paired with `Plus Jakarta Sans` & `JetBrains Mono` English numbers, dates, and stamps (`1925`, `$70,000`, `SOLD!`). |
+| **AI 2.5D Parallax (`parallax/`)** | `Depth-Anything-V2` CUDA pipeline converts flat AI images into moving 1080p clips with living motion (breathing, half-res focus rack, flicker, sway, mist drift), RAM+disk `.depth_cache/`, and auto-probed `h264_nvenc` / fast `libx264`. |
+| **Studio Visual Toolkit** | `AnimatedMap` (d3-geo + TopoJSON), `PhysicsDrop` (deterministic `matter-js`), `HandDrawnMark` (`roughjs`), `CameraRig3D` (`@remotion/three`), `PhoneMockup`, `KineticCaptions` (O(log N) binary search), `MotionBlurCard`, and 15 `OverlayLayer` MP4s. |
+| **Audio & Mastering** | Exact DaVinci Resolve 30fps timecodes (`01:MM:SS:FF`). Optional `SfxTrigger` (`public/sfx/`) + `AudioBed` (O(log N) auto-ducking). Final YouTube finish via `scripts/master_video.py` (`-c:v copy`, `-14 LUFS`, `-1.5 dB TP`). |
+| **Zero-Token Validation** | `npm run check-timeline -- src/videos/<NNN-slug>/timeline.json` checks missing files, repeated combos, `>8s` pacing, and dual-overlay warnings. |
+
+> **Note:** `align_script.py` and `get_timestamps.py` (Whisper) are **not** part of this repository. Sync uses exact DaVinci Resolve 30fps timecodes via `parseTimecodeToFrame` or `npm run tc-to-json`.
 
 ---
 
-## 2. Per-Video Monetization-Safe Folder Structure
+## 2. Fast Episode Workflow
 
-Every video from Day 1 lives in its own numbered folder so you have **complete proof of original creation** (scripts, data sources, licensed assets, source code, bilingual diff log, and final renders):
-
-```text
-videos/
-└── 001-<slug>/
-    ├── assets/
-    │   ├── shared/          # Images used in both KN & TE versions
-    │   ├── kn/              # Kannada voiceover + KN-specific images
-    │   └── te/              # Telugu voiceover + TE-specific images
-    ├── data.json            # Every number, 2-source rule, image alt & license
-    ├── content.en.json      # Shared English on-screen copy & cue IDs
-    ├── script.kn.json       # Kannada VO script + cue timestamps
-    ├── script.te.json       # Telugu VO script + cue timestamps
-    ├── manifest.json        # Originality proof + KN vs TE 20–30% diff log
-    └── renders/
-        ├── kn/              # Final Kannada MP4 + .srt captions
-        └── te/              # Final Telugu MP4 + .srt captions
-
-src/videos/
-└── 001-<slug>/              # Remotion scene code for that exact video
-```
-
-Create a new video folder anytime with:
-```bash
-node scripts/new-video.mjs 001 <slug> economics 16:9
-```
-*(Or just tell me **"bro we're ready for a new video"** and I'll scaffold it for you instantly!)*
+1. **Anti-repetition check:** Inspect `STORY_INDEX.json` + last 15 entries of `STYLE_HISTORY.json`.
+2. **Scaffold:** `node scripts/new-video.mjs <NNN> <slug> <pillar> 16:9`
+3. **Drop inputs:** Voiceover (`public/videos/<NNN-slug>/kn/vo-kn.wav`) + AI images (`public/videos/<NNN-slug>/kn/`).
+4. **Optional hero parallax:** Run `parallax/batch_render.py` on selected hero images only (saves to `public/parallax/<slug>/`).
+5. **Edit & validate:** Update `src/videos/<NNN-slug>/timeline.json`, then run `npm run check-timeline -- src/videos/<NNN-slug>/timeline.json`.
+6. **Lint & preview:** `npm run lint` → `npm run dev` (Remotion Studio).
+7. **Render & master:** `npx remotion render <Id> out/<slug>_raw.mp4 --concurrency=4` → `python scripts/master_video.py out/<slug>_raw.mp4`.
+8. **Log episode:** Append entry to `STORY_INDEX.json` and `STYLE_HISTORY.json`.
 
 ---
 
-## 3. Bilingual Anti-Reused-Content Rule (20–30% Visible Difference)
+## 3. Core Exports
 
-When producing the second language version (`kn` → `te` or `te` → `kn`) for the same concept, the engine **must create 20–30% meaningful visual difference** so both channels stay completely safe from YouTube reused-content flags:
-
-1. **Palette / Accent Shift:** Shift primary surface/accent treatment slightly (e.g., `paper` + `yellow` hero in KN vs `paper2` + `navy`/`red` emphasis or alternate wipe colors in TE).
-2. **Layout / Camera Variation:** Mirror left/right hero placement or vary camera pan/zoom choreography on at least 1–2 scenes.
-3. **Alternate Visual Metaphors & Regional Examples:** Swap 1–2 local B-roll photos/examples (`Bengaluru` vs `Hyderabad`) and at least 1 chart/card arrangement.
-4. **Independent Audio Sync:** Measure exact voiceover pauses and cue timestamps separately for each language (never copy cue timings blindly from KN to TE).
-5. **Diff Log in `manifest.json`:** Record every intentional KN vs TE difference for easy monetization-review proof.
-
----
-
-## 4. Reusable Engine Files (`src/engine/`)
-
-| File | Purpose |
-|---|---|
-| `src/engine/themes.ts` | `CHANNEL_PALETTE`, `PILLAR_THEMES` (4 modes), `DEVICE_SAFE` (Phone/TV/Tablet/Laptop), `VIDEO_FORMATS` (`16:9` & `9:16`), `FONTS`, `SPRINGS` |
-| `src/engine/CameraRig.tsx` | Continuous `1.00 → 1.06` Ken Burns zoom, focal pan, `≤ 8px` impact micro-shake |
-| `src/engine/SceneShell.tsx` | 3-layer grid, drifting ghost text, optional `rightRedTear` / `leftNavyWedge`, thin frame border, fixed `(48, 44)` chapter tag, procedural film grain |
-| `src/engine/PhotoFrame.tsx` | Standard white mat, `3px` ink border, `10px 10px 0px` hard shadow, seeded `±2.5°` tilt, tape strip, label tag, `color`/`broll`/`archive` filters |
-| `src/engine/Primitives.tsx` | `MaskHeadline`, `InkStamp`, `DashedArrow`, `HighlightUnderline`, `SourceBadge` |
-| `src/engine/SafeZoneGuide.tsx` | Dev-only overlay for TV overscan & phone/title-safe verification |
-| `src/engine/index.ts` | Single barrel import for all future videos |
-
----
-
-## 5. Exact Prompts to Use From Day 1
-
-- **Start a new video:**
-  > *"Bro we are ready for a new video — `16:9` long form (or `9:16` reel), topic: `<title>`, pillar: `<economics/traps/engineering/origins>`."*
-  → I create `videos/00X-<slug>/` and `src/videos/00X-<slug>/` so you can drop your assets inside.
-- **Generate the first language video:**
-  > *"Assets and Kannada voiceover are inside `videos/001-<slug>/assets/`, here is the script — go!"*
-  → I inspect audio + images, build custom non-repetitive scenes, run QA + inspect preview stills, fix anything spotted, and render to `videos/001-<slug>/renders/kn/`.
-- **Generate the second language video (20–30% different):**
-  > *"Telugu voiceover is ready inside `videos/001-<slug>/assets/te/` — make the Telugu version!"*
-  → I re-sync every cue to Telugu audio, apply 20–30% visual/layout/palette variation, log every difference in `manifest.json`, run QA, and render to `videos/001-<slug>/renders/te/`.
+- **`src/engine/index.ts`**: `EpisodeRenderer`, `parseTimecodeToFrame`, `PILLAR_THEMES`, `LAYOUT`, `DEVICE_SAFE`, `VIDEO_FORMATS`, `FONTS`, `SPRINGS`, `SceneShell`, `CameraRig` (2D CSS), `PhotoFrame`, `SafeZoneGuide`, `Primitives`, `secToFrame`.
+- **`src/components/studio/index.ts`**: `StudioGrainAndVignette`, `CameraRig3D` (also exported as `CameraRig` for backward compat), `ZPlane`, `MotionBlurCard`, `HandDrawnMark`, `PhysicsDrop`, `OverlayLayer`, `ParallaxScene`, `SfxTrigger`, `KineticCaptions`, `PhoneMockup`, `AudioBed`, `AnimatedMap`.

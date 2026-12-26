@@ -2,16 +2,19 @@ import argparse
 import re
 import sys
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
-from typing import List
+from typing import List, Optional, Tuple
 
+import numpy as np
 from PIL import Image
 
 from app import (
     BASE_DIR,
     OUTPUT_DIR,
     PRESETS,
-    estimate_depth_map,
+    get_or_estimate_depth_maps,
+    hash_file_streaming,
     load_depth_model,
     prepare_1080p_frame,
     render_parallax_video,
@@ -196,39 +199,72 @@ def main() -> int:
     skipped = 0
     failed = 0
 
-    for idx, img_path in enumerate(images, start=1):
-        out_name = f"{img_path.stem.strip().replace(' ', '_')}.mp4"
-        out_path = output_dir / out_name
+    PendingJob = Tuple[Future, int, str, str, dict, float]
+    pending: Optional[PendingJob] = None
 
-        if out_path.exists() and not args.force:
-            print(f"[{idx}/{total}] {img_path.name} -> skipped (exists: {out_name})")
-            skipped += 1
-            continue
-
-        t0 = time.perf_counter()
+    def _finish_pending(job: PendingJob) -> None:
+        nonlocal rendered, failed
+        fut, job_idx, job_name, job_out_name, job_diag_box, job_t0 = job
         try:
-            with Image.open(img_path) as pil_img:
-                frame_rgb = prepare_1080p_frame(pil_img)
-
-            depth_float, _, _ = estimate_depth_map(frame_rgb)
-            diag_box = {"text": ""}
-            render_parallax_video(
-                frame_rgb=frame_rgb,
-                depth_map=depth_float,
-                preset=args.preset,
-                duration=args.duration,
-                intensity=args.intensity,
-                output_path=out_path,
-                living_config=living_cfg,
-                diagnostics_out=diag_box,
-            )
-            elapsed = time.perf_counter() - t0
-            mode_summary = _format_summary_mode(diag_box["text"], living_cfg.enable_breathing)
-            print(f"[{idx}/{total}] {img_path.name} -> {mode_summary} -> {out_name} ({elapsed:.1f}s)")
+            fut.result()
+            elapsed = time.perf_counter() - job_t0
+            mode_summary = _format_summary_mode(job_diag_box["text"], living_cfg.enable_breathing)
+            print(f"[{job_idx}/{total}] {job_name} -> {mode_summary} -> {job_out_name} ({elapsed:.1f}s)")
             rendered += 1
         except Exception as exc:
-            print(f"[{idx}/{total}] {img_path.name} -> ERROR: {exc}", file=sys.stderr)
+            print(f"[{job_idx}/{total}] {job_name} -> ERROR: {exc}", file=sys.stderr)
             failed += 1
+
+    # Single-worker CPU executor overlaps image N's encode with image N+1's disk load + GPU depth inference.
+    # GPU depth inference stays strictly sequential on the main thread (4 GB VRAM safe).
+    with ThreadPoolExecutor(max_workers=1) as render_pool:
+        for idx, img_path in enumerate(images, start=1):
+            out_name = f"{img_path.stem.strip().replace(' ', '_')}.mp4"
+            out_path = output_dir / out_name
+
+            if out_path.exists() and not args.force:
+                print(f"[{idx}/{total}] {img_path.name} -> skipped (exists: {out_name})")
+                skipped += 1
+                continue
+
+            t0 = time.perf_counter()
+            try:
+                with Image.open(img_path) as pil_img:
+                    frame_rgb = prepare_1080p_frame(pil_img)
+
+                # Shared streamed SHA-256 depth cache (skips GPU inference & avoids loading full PNG into RAM)
+                img_hash = hash_file_streaming(img_path)
+                depth_float, depth_curved, _, _ = get_or_estimate_depth_maps(
+                    frame_rgb=frame_rgb,
+                    cache_dir=output_dir / ".depth_cache",
+                    img_hash=img_hash,
+                )
+
+                # Wait for previous CPU render before queuing the next one (keeps peak RAM bounded)
+                if pending is not None:
+                    _finish_pending(pending)
+                    pending = None
+
+                diag_box = {"text": ""}
+                fut = render_pool.submit(
+                    render_parallax_video,
+                    frame_rgb=frame_rgb,
+                    depth_map=depth_float,
+                    preset=args.preset,
+                    duration=args.duration,
+                    intensity=args.intensity,
+                    output_path=out_path,
+                    living_config=living_cfg,
+                    diagnostics_out=diag_box,
+                    depth_curved=depth_curved,
+                )
+                pending = (fut, idx, img_path.name, out_name, diag_box, t0)
+            except Exception as exc:
+                print(f"[{idx}/{total}] {img_path.name} -> ERROR: {exc}", file=sys.stderr)
+                failed += 1
+
+        if pending is not None:
+            _finish_pending(pending)
 
     print(f"Batch Complete: rendered={rendered}, skipped={skipped}, failed={failed}")
     return 1 if (failed > 0 and rendered == 0 and skipped == 0) else 0

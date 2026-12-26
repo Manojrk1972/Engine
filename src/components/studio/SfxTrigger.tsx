@@ -3,7 +3,7 @@ import { Audio, Sequence, staticFile } from "remotion";
 
 /**
  * Curated SFX keys copied from D:\Youtube_Studio\1000+UR.FASTEDITOR SFX
- * into Remotion_Engine/public/sfx/. Keep in sync with src/assets/sfx_manifest.json.
+ * into Rendering_Engine/public/sfx/. Keep in sync with src/assets/sfx_manifest.json.
  */
 export const SFX_FILES = {
   whoosh_soft: "sfx/whoosh_soft.wav",
@@ -14,7 +14,6 @@ export const SFX_FILES = {
   stamp_deep: "sfx/stamp_deep.wav",
   stamp_hit: "sfx/stamp_hit.wav",
   hit_boom_soft: "sfx/hit_boom_soft.wav",
-  hit_impact: "sfx/hit_impact.wav",
   hit_sub_drop: "sfx/hit_sub_drop.wav",
   hit_whoosh: "sfx/hit_whoosh.wav",
   tick_click_01: "sfx/tick_click_01.wav",

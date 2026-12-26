@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 export type CaptionWord = {
@@ -9,7 +9,7 @@ export type CaptionWord = {
 
 export type KineticCaptionsProps = {
   words: CaptionWord[];
-  /** Number of words shown in each visual group (default 4 for KN/TE readability). */
+  /** Number of words shown in each visual group (default 4 for Kannada readability). */
   groupSize?: number;
   /** Bottom offset in pixels (clears YouTube scrubber & CC bar). */
   bottom?: number;
@@ -22,7 +22,7 @@ export type KineticCaptionsProps = {
 };
 
 /**
- * High-retention word-by-word bilingual captions (Kannada / Telugu / English)
+ * High-retention word-by-word bilingual captions (50/50 Kannada + English)
  * driven directly by Whisper/alignment timestamp frames.
  */
 export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
@@ -37,16 +37,37 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  if (words.length === 0) return null;
-
-  const activeIdx = words.findIndex(
-    (w) => frame >= w.startFrame && frame <= w.endFrame
+  const sortedWords = useMemo(
+    () =>
+      [...words].sort(
+        (a, b) => a.startFrame - b.startFrame || a.endFrame - b.endFrame
+      ),
+    [words]
   );
+
+  if (sortedWords.length === 0) return null;
+
+  // Binary search for the active word covering `frame` (O(log N))
+  let lo = 0;
+  let hi = sortedWords.length - 1;
+  let activeIdx = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const w = sortedWords[mid];
+    if (frame < w.startFrame) {
+      hi = mid - 1;
+    } else if (frame > w.endFrame) {
+      lo = mid + 1;
+    } else {
+      activeIdx = mid;
+      break;
+    }
+  }
   if (activeIdx === -1) return null;
 
   const groupIndex = Math.floor(activeIdx / Math.max(1, groupSize));
   const start = groupIndex * groupSize;
-  const visible = words.slice(start, start + groupSize);
+  const visible = sortedWords.slice(start, start + groupSize);
 
   return (
     <div

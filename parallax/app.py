@@ -1,8 +1,12 @@
 import argparse
+import hashlib
 import math
 import os
+import queue
 import subprocess
+import threading
 import time
+from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Dict, Optional, Tuple
@@ -19,6 +23,7 @@ from living_motion import (
     LIVING_TARGET_AUTO,
     LIVING_TARGETS,
     LivingMotionConfig,
+    allocate_frame_buffers,
     analyze_living_scene,
     apply_living_frame_effects,
 )
@@ -46,6 +51,173 @@ _MODEL_CACHE: dict = {
     "model": None,
     "device": None,
 }
+
+_GRID_CACHE: dict = {}
+_PIXEL_GRID_CACHE: dict = {}
+_DEPTH_MEM_CACHE: "OrderedDict[str, Tuple[np.ndarray, np.ndarray]]" = OrderedDict()
+_DEPTH_MEM_CACHE_MAX = 16
+_ENCODER_CACHE: dict = {"args": None, "name": None}
+
+
+def _get_base_grids(width: int, height: int) -> Tuple[np.ndarray, np.ndarray, float, float]:
+    """Cache float32 coordinate offset grids so clips never re-allocate ~33 MB per render."""
+    key = (width, height)
+    if key not in _GRID_CACHE:
+        xs = np.linspace(0.0, width - 1.0, width, dtype=np.float32)
+        ys = np.linspace(0.0, height - 1.0, height, dtype=np.float32)
+        grid_x, grid_y = np.meshgrid(xs, ys)
+        cx = (width - 1.0) * 0.5
+        cy = (height - 1.0) * 0.5
+        _GRID_CACHE[key] = (grid_x - cx, grid_y - cy, cx, cy)
+    return _GRID_CACHE[key]
+
+
+def _get_pixel_grids(width: int, height: int) -> Tuple[np.ndarray, np.ndarray]:
+    """Reuse cached pixel coordinate grids (ys, xs) instead of calling np.mgrid per render."""
+    key = (width, height)
+    if key not in _PIXEL_GRID_CACHE:
+        rel_x, rel_y, cx, cy = _get_base_grids(width, height)
+        _PIXEL_GRID_CACHE[key] = (rel_y + cy, rel_x + cx)
+    return _PIXEL_GRID_CACHE[key]
+
+
+def hash_file_streaming(file_path: Path, chunk_size: int = 65536) -> str:
+    """Compute a short SHA-256 hex digest without reading large images fully into RAM."""
+    h = hashlib.sha256()
+    with file_path.open("rb") as f:
+        while chunk := f.read(chunk_size):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
+def _fast_frame_hash(frame_rgb: np.ndarray) -> str:
+    """Hash a downsampled 64x36 frame thumbnail + shape for fast cache lookup."""
+    h = hashlib.sha256()
+    h.update(f"{frame_rgb.shape[0]}x{frame_rgb.shape[1]}".encode("ascii"))
+    thumb = cv2.resize(frame_rgb, (64, 36), interpolation=cv2.INTER_AREA)
+    h.update(memoryview(thumb))
+    return h.hexdigest()[:16]
+
+
+def _depth_mem_cache_get(key: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    entry = _DEPTH_MEM_CACHE.get(key)
+    if entry is None:
+        return None
+    _DEPTH_MEM_CACHE.move_to_end(key)
+    depth_smooth_16, depth_curved_16 = entry
+    return depth_smooth_16.astype(np.float32), depth_curved_16.astype(np.float32)
+
+
+def _depth_mem_cache_put(key: str, depth_smooth: np.ndarray, depth_curved: np.ndarray) -> None:
+    _DEPTH_MEM_CACHE[key] = (
+        depth_smooth.astype(np.float16),
+        depth_curved.astype(np.float16),
+    )
+    _DEPTH_MEM_CACHE.move_to_end(key)
+    while len(_DEPTH_MEM_CACHE) > _DEPTH_MEM_CACHE_MAX:
+        _DEPTH_MEM_CACHE.popitem(last=False)
+
+
+def get_or_estimate_depth_maps(
+    frame_rgb: np.ndarray,
+    cache_dir: Optional[Path] = None,
+    img_hash: Optional[str] = None,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, str]:
+    """
+    Shared cached depth inference used by both Gradio UI and CLI batch_render.py.
+    Returns (depth_smooth_f32, depth_curved_f32, depth_gray_u8, device_label).
+    Stores float16 in the bounded LRU RAM cache to halve memory and skip recomputing
+    shape_depth_curve() on cache hits.
+    """
+    key = img_hash or _fast_frame_hash(frame_rgb)
+    cached = _depth_mem_cache_get(key)
+    if cached is not None:
+        depth_smooth, depth_curved = cached
+        depth_gray = np.clip(depth_curved * 255.0, 0, 255).astype(np.uint8)
+        return depth_smooth, depth_curved, depth_gray, "CACHE (RAM)"
+
+    if cache_dir is not None:
+        cache_file = cache_dir / f"{key}.npy"
+        if cache_file.is_file():
+            depth_smooth = np.load(cache_file).astype(np.float32)
+            depth_curved = shape_depth_curve(depth_smooth)
+            _depth_mem_cache_put(key, depth_smooth, depth_curved)
+            depth_gray = np.clip(depth_curved * 255.0, 0, 255).astype(np.uint8)
+            return depth_smooth, depth_curved, depth_gray, "CACHE (disk)"
+
+    depth_smooth, depth_curved, depth_gray, device_label = _estimate_depth_map_full(frame_rgb)
+    _depth_mem_cache_put(key, depth_smooth, depth_curved)
+    if cache_dir is not None:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        np.save(cache_dir / f"{key}.npy", depth_smooth.astype(np.float16))
+    return depth_smooth, depth_curved, depth_gray, device_label
+
+
+def get_or_estimate_depth_map(
+    frame_rgb: np.ndarray,
+    cache_dir: Optional[Path] = None,
+    img_hash: Optional[str] = None,
+) -> Tuple[np.ndarray, np.ndarray, str]:
+    """Backwards-compatible wrapper returning (depth_smooth, depth_gray, device_label)."""
+    depth_smooth, _, depth_gray, device_label = get_or_estimate_depth_maps(
+        frame_rgb=frame_rgb,
+        cache_dir=cache_dir,
+        img_hash=img_hash,
+    )
+    return depth_smooth, depth_gray, device_label
+
+
+def get_selected_encoder_name() -> str:
+    """Return human-readable name of the cached H.264 encoder."""
+    return str(_ENCODER_CACHE["name"] or "libx264")
+
+
+def _select_video_encoder_args(ffmpeg_exe: str) -> list:
+    """Probe h264_nvenc once with a 1-frame dummy encode; fall back to fast libx264 CRF 16."""
+    if _ENCODER_CACHE["args"] is not None:
+        return _ENCODER_CACHE["args"]
+    try:
+        res = subprocess.run(
+            [
+                ffmpeg_exe,
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=black:s=256x256:d=0.1",
+                "-frames:v",
+                "1",
+                "-c:v",
+                "h264_nvenc",
+                "-f",
+                "null",
+                "-",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+        if res.returncode == 0:
+            _ENCODER_CACHE["args"] = [
+                "-c:v", "h264_nvenc",
+                "-preset", "p4",
+                "-cq", "18",
+                "-pix_fmt", "yuv420p",
+            ]
+            _ENCODER_CACHE["name"] = "h264_nvenc"
+            return _ENCODER_CACHE["args"]
+    except Exception:
+        pass
+    _ENCODER_CACHE["args"] = [
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        "-preset", "fast",
+        "-crf", "16",
+    ]
+    _ENCODER_CACHE["name"] = "libx264"
+    return _ENCODER_CACHE["args"]
 
 
 def get_device() -> torch.device:
@@ -87,11 +259,11 @@ def prepare_1080p_frame(image: Image.Image) -> np.ndarray:
     return np.ascontiguousarray(cropped)
 
 
-def estimate_depth_map(frame_rgb: np.ndarray) -> Tuple[np.ndarray, np.ndarray, str]:
+def _estimate_depth_map_full(frame_rgb: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, str]:
     """
     Estimate a normalized, Gaussian-smoothed (sigma=5) depth map in [0, 1].
     Higher values correspond to closer foreground regions.
-    Returns (depth_float32, depth_gray_uint8, device_label).
+    Returns (depth_smooth_f32, depth_curved_f32, depth_gray_u8, device_label).
     """
     processor, model, device = load_depth_model()
     pil_frame = Image.fromarray(frame_rgb)
@@ -131,17 +303,24 @@ def estimate_depth_map(frame_rgb: np.ndarray) -> Tuple[np.ndarray, np.ndarray, s
     b_min = float(depth_blurred.min())
     b_max = float(depth_blurred.max())
     if b_max - b_min > 1e-6:
-        depth_smooth = (depth_blurred - b_min) / (b_max - b_min)
+        depth_smooth = ((depth_blurred - b_min) / (b_max - b_min)).astype(np.float32)
     else:
         depth_smooth = np.zeros((TARGET_HEIGHT, TARGET_WIDTH), dtype=np.float32)
 
-    depth_gray = np.clip(shape_depth_curve(depth_smooth) * 255.0, 0, 255).astype(np.uint8)
+    depth_curved = shape_depth_curve(depth_smooth)
+    depth_gray = np.clip(depth_curved * 255.0, 0, 255).astype(np.uint8)
     device_label = (
         f"CUDA ({torch.cuda.get_device_name(0)})"
         if device.type == "cuda"
         else "CPU"
     )
-    return depth_smooth.astype(np.float32), depth_gray, device_label
+    return depth_smooth, depth_curved, depth_gray, device_label
+
+
+def estimate_depth_map(frame_rgb: np.ndarray) -> Tuple[np.ndarray, np.ndarray, str]:
+    """Backwards-compatible wrapper returning (depth_float32, depth_gray_uint8, device_label)."""
+    depth_smooth, _, depth_gray, device_label = _estimate_depth_map_full(frame_rgb)
+    return depth_smooth, depth_gray, device_label
 
 
 def _smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
@@ -184,7 +363,7 @@ def detect_mist_and_figure_masks(
     lum_prom = np.maximum(0.0, cv2.GaussianBlur(lum, (3, 3), 0) - lum_bg)
     depth_prom = np.maximum(0.0, depth_smooth - depth_bg)
 
-    ys, xs = np.mgrid[0:TARGET_HEIGHT, 0:TARGET_WIDTH].astype(np.float32)
+    ys, xs = _get_pixel_grids(TARGET_WIDTH, TARGET_HEIGHT)
     corridor = (
         (ys >= 0.32 * TARGET_HEIGHT)
         & (ys <= 0.75 * TARGET_HEIGHT)
@@ -299,21 +478,17 @@ def render_parallax_video(
     progress_cb: Optional[Callable[[float, str], None]] = None,
     living_config: Optional[LivingMotionConfig] = None,
     diagnostics_out: Optional[Dict[str, str]] = None,
+    depth_curved: Optional[np.ndarray] = None,
 ) -> Path:
-    """Warp 1080p frame across time using cv2.remap and encode H.264 MP4 via ffmpeg."""
+    """Warp 1080p frame across time using cv2.remap and encode H.264 MP4 via async ffmpeg pipe."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     total_frames = max(1, int(round(float(duration) * FPS)))
 
     frame_bgr = cv2.cvtColor(frame_rgb, cv2.COLOR_RGB2BGR)
 
-    xs = np.linspace(0.0, TARGET_WIDTH - 1.0, TARGET_WIDTH, dtype=np.float32)
-    ys = np.linspace(0.0, TARGET_HEIGHT - 1.0, TARGET_HEIGHT, dtype=np.float32)
-    grid_x, grid_y = np.meshgrid(xs, ys)
-
-    cx = (TARGET_WIDTH - 1.0) * 0.5
-    cy = (TARGET_HEIGHT - 1.0) * 0.5
-    rel_x = grid_x - cx
-    rel_y = grid_y - cy
+    rel_x, rel_y, cx, cy = _get_base_grids(TARGET_WIDTH, TARGET_HEIGHT)
+    cx_f32 = np.float32(cx)
+    cy_f32 = np.float32(cy)
 
     use_living = living_config is not None and living_config.any_enabled()
     extra_overscan = (
@@ -323,10 +498,11 @@ def render_parallax_video(
     )
 
     # 4% base inward crop (+ breathing overscan if active) keeps borders hidden
-    base_span = 1.0 - BASE_CROP_RATIO - extra_overscan
-    depth_curved = shape_depth_curve(depth_map)
-    zoom_weight = (0.04 + 0.96 * depth_curved).astype(np.float32)
-    lateral_weight = (0.06 + 0.94 * depth_curved).astype(np.float32)
+    base_span = np.float32(1.0 - BASE_CROP_RATIO - extra_overscan)
+    if depth_curved is None:
+        depth_curved = shape_depth_curve(depth_map)
+    zoom_weight = (0.04 + 0.96 * depth_curved).astype(np.float32, copy=False)
+    lateral_weight = (0.06 + 0.94 * depth_curved).astype(np.float32, copy=False)
 
     living_analysis = None
     mist_mask = None
@@ -338,6 +514,7 @@ def render_parallax_video(
             depth_norm=depth_map,
             config=living_config,
             total_frames=total_frames,
+            frame_bgr=frame_bgr,
         )
         if diagnostics_out is not None:
             diagnostics_out["text"] = living_analysis.diagnostic_text
@@ -347,6 +524,7 @@ def render_parallax_video(
             diagnostics_out["text"] = "Living Image: OFF"
 
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    enc_args = _select_video_encoder_args(ffmpeg_exe)
     cmd = [
         ffmpeg_exe,
         "-y",
@@ -363,18 +541,36 @@ def render_parallax_video(
         "-i",
         "-",
         "-an",
-        "-c:v",
-        "libx264",
-        "-pix_fmt",
-        "yuv420p",
-        "-preset",
-        "medium",
-        "-crf",
-        "16",
+        *enc_args,
         "-movflags",
         "+faststart",
         str(output_path),
     ]
+
+    # Pre-allocate coordinate & scratch buffers once per clip
+    living_buffers = allocate_frame_buffers(TARGET_HEIGHT, TARGET_WIDTH) if use_living else None
+    map_x = (
+        living_buffers.map_x
+        if living_buffers is not None
+        else np.empty((TARGET_HEIGHT, TARGET_WIDTH), dtype=np.float32)
+    )
+    map_y = (
+        living_buffers.map_y
+        if living_buffers is not None
+        else np.empty((TARGET_HEIGHT, TARGET_WIDTH), dtype=np.float32)
+    )
+    scale_factor = np.empty((TARGET_HEIGHT, TARGET_WIDTH), dtype=np.float32)
+    tmp_1ch = np.empty((TARGET_HEIGHT, TARGET_WIDTH), dtype=np.float32)
+
+    # Bounded producer-consumer pool overlaps CPU rendering with FFmpeg pipe writes safely
+    pipe_queue_size = 4
+    write_queue: "queue.Queue[Optional[np.ndarray]]" = queue.Queue(maxsize=pipe_queue_size)
+    free_pool: "queue.Queue[np.ndarray]" = queue.Queue()
+    for _ in range(pipe_queue_size + 1):
+        free_pool.put(np.empty((TARGET_HEIGHT, TARGET_WIDTH, 3), dtype=np.uint8))
+
+    writer_err: list = []
+    writer_failed = threading.Event()
 
     proc = subprocess.Popen(
         cmd,
@@ -383,9 +579,47 @@ def render_parallax_video(
         stderr=subprocess.PIPE,
     )
 
-    try:
+    def _writer_worker() -> None:
         assert proc.stdin is not None
+        try:
+            while True:
+                buf = write_queue.get()
+                if buf is None:
+                    break
+                try:
+                    proc.stdin.write(memoryview(buf))
+                finally:
+                    free_pool.put(buf)
+        except Exception as exc:
+            writer_err.append(exc)
+            writer_failed.set()
+            # Drain queued buffers back to free_pool so producer never blocks on exit
+            while True:
+                try:
+                    item = write_queue.get_nowait()
+                except queue.Empty:
+                    break
+                if item is not None:
+                    free_pool.put(item)
+
+    writer_thread = threading.Thread(target=_writer_worker, daemon=True)
+    writer_thread.start()
+
+    try:
         for idx in range(total_frames):
+            if writer_failed.is_set():
+                raise writer_err[0]
+
+            # Acquire a free output buffer owned exclusively by producer until enqueued
+            while True:
+                if writer_failed.is_set():
+                    raise writer_err[0]
+                try:
+                    out_buf = free_pool.get(timeout=0.1)
+                    break
+                except queue.Empty:
+                    continue
+
             tx, ty, tz = compute_camera_offset(
                 preset=preset,
                 frame_idx=idx,
@@ -394,13 +628,24 @@ def render_parallax_video(
                 intensity=float(intensity),
             )
 
-            scale_factor = base_span / (1.0 + tz * zoom_weight)
-            map_x = cx + rel_x * scale_factor + (tx * TARGET_WIDTH) * lateral_weight
-            map_y = cy + rel_y * scale_factor + (ty * TARGET_HEIGHT) * lateral_weight
+            # In-place base remap coordinate math (zero per-frame allocations)
+            np.multiply(zoom_weight, np.float32(tz), out=scale_factor)
+            np.add(scale_factor, np.float32(1.0), out=scale_factor)
+            np.divide(base_span, scale_factor, out=scale_factor)
+
+            np.multiply(rel_x, scale_factor, out=map_x)
+            np.add(map_x, cx_f32, out=map_x)
+            np.multiply(lateral_weight, np.float32(tx * TARGET_WIDTH), out=tmp_1ch)
+            np.add(map_x, tmp_1ch, out=map_x)
+
+            np.multiply(rel_y, scale_factor, out=map_y)
+            np.add(map_y, cy_f32, out=map_y)
+            np.multiply(lateral_weight, np.float32(ty * TARGET_HEIGHT), out=tmp_1ch)
+            np.add(map_y, tmp_1ch, out=map_y)
 
             if use_living and living_analysis is not None:
                 assert living_config is not None
-                warped_bgr = apply_living_frame_effects(
+                apply_living_frame_effects(
                     frame_bgr=frame_bgr,
                     map_x=map_x,
                     map_y=map_y,
@@ -409,6 +654,8 @@ def render_parallax_video(
                     total_frames=total_frames,
                     config=living_config,
                     analysis=living_analysis,
+                    buffers=living_buffers,
+                    out_u8=out_buf,
                 )
             else:
                 assert mist_mask is not None and figure_mask is not None
@@ -418,33 +665,79 @@ def render_parallax_video(
                 mist_fade = min(1.0, sec / 0.4)
                 fig_fade = min(1.0, sec / 0.6)
 
-                mist_dx = (2.3 * t_norm + 0.45 * math.sin(2.0 * math.pi * 0.17 * sec)) * mist_fade
-                mist_dy = (-1.1 * t_norm + 0.25 * math.sin(2.0 * math.pi * 0.23 * sec)) * mist_fade
-                fig_dx = 1.35 * math.sin(2.0 * math.pi * 0.19 * sec) * fig_fade
-                fig_dy = 0.75 * math.sin(2.0 * math.pi * 0.38 * sec + 0.5) * fig_fade
+                mist_dx = np.float32(
+                    (2.3 * t_norm + 0.45 * math.sin(2.0 * math.pi * 0.17 * sec)) * mist_fade
+                )
+                mist_dy = np.float32(
+                    (-1.1 * t_norm + 0.25 * math.sin(2.0 * math.pi * 0.23 * sec)) * mist_fade
+                )
+                fig_dx = np.float32(1.35 * math.sin(2.0 * math.pi * 0.19 * sec) * fig_fade)
+                fig_dy = np.float32(0.75 * math.sin(2.0 * math.pi * 0.38 * sec + 0.5) * fig_fade)
 
-                map_x = (map_x - mist_dx * mist_mask - fig_dx * figure_mask).astype(np.float32)
-                map_y = (map_y - mist_dy * mist_mask - fig_dy * figure_mask).astype(np.float32)
+                np.multiply(mist_mask, mist_dx, out=tmp_1ch)
+                np.subtract(map_x, tmp_1ch, out=map_x)
+                np.multiply(figure_mask, fig_dx, out=tmp_1ch)
+                np.subtract(map_x, tmp_1ch, out=map_x)
 
-                warped_bgr = cv2.remap(
+                np.multiply(mist_mask, mist_dy, out=tmp_1ch)
+                np.subtract(map_y, tmp_1ch, out=map_y)
+                np.multiply(figure_mask, fig_dy, out=tmp_1ch)
+                np.subtract(map_y, tmp_1ch, out=map_y)
+
+                cv2.remap(
                     frame_bgr,
                     map_x,
                     map_y,
                     interpolation=cv2.INTER_CUBIC,
+                    dst=out_buf,
                     borderMode=cv2.BORDER_REFLECT_101,
                 )
-            proc.stdin.write(warped_bgr.tobytes())
+
+            while True:
+                if writer_failed.is_set():
+                    raise writer_err[0]
+                try:
+                    write_queue.put(out_buf, timeout=0.1)
+                    break
+                except queue.Full:
+                    continue
 
             if progress_cb is not None and (idx % 10 == 0 or idx == total_frames - 1):
                 progress_cb(0.2 + 0.78 * ((idx + 1) / total_frames), f"Rendering frame {idx + 1}/{total_frames}...")
 
-        proc.stdin.close()
+        # Signal writer thread to exit cleanly
+        while True:
+            if writer_failed.is_set():
+                raise writer_err[0]
+            try:
+                write_queue.put(None, timeout=0.1)
+                break
+            except queue.Full:
+                continue
+        writer_thread.join()
+        if writer_err:
+            raise writer_err[0]
+
+        if proc.stdin is not None:
+            proc.stdin.close()
         stderr_bytes = proc.stderr.read() if proc.stderr is not None else b""
         return_code = proc.wait()
         if return_code != 0:
             err_msg = stderr_bytes.decode("utf-8", errors="replace")
             raise RuntimeError(f"FFmpeg encoding failed (exit {return_code}):\n{err_msg}")
     except Exception:
+        writer_failed.set()
+        if writer_thread.is_alive():
+            try:
+                write_queue.put_nowait(None)
+            except queue.Full:
+                pass
+            writer_thread.join(timeout=2.0)
+        if proc.stdin is not None and not proc.stdin.closed:
+            try:
+                proc.stdin.close()
+            except Exception:
+                pass
         if proc.poll() is None:
             proc.kill()
         raise
@@ -480,8 +773,10 @@ def generate_parallax(
     report(0.05, "Preparing 1920x1080 frame...")
     frame_rgb = prepare_1080p_frame(image)
 
-    report(0.12, "Estimating depth map (Depth-Anything-V2-Small)...")
-    depth_float, depth_gray, device_label = estimate_depth_map(frame_rgb)
+    report(0.12, "Estimating depth map (Depth-Anything-V2-Small, cached)...")
+    depth_float, depth_curved, depth_gray, device_label = get_or_estimate_depth_maps(
+        frame_rgb, cache_dir=OUTPUT_DIR / ".depth_cache"
+    )
 
     if output_filename:
         out_path = OUTPUT_DIR / output_filename
@@ -512,17 +807,19 @@ def generate_parallax(
         progress_cb=report,
         living_config=living_cfg,
         diagnostics_out=diag_box,
+        depth_curved=depth_curved,
     )
 
     elapsed = time.perf_counter() - t0
     report(1.0, "Done!")
 
     diag_text = diag_box["text"]
+    codec_name = get_selected_encoder_name()
     status_text = (
         f"**Saved:** `{out_path}`  \n"
         f"**Preset:** {preset} | **Duration:** {duration:.1f}s ({int(round(duration * FPS))} frames @ {FPS}fps) | "
         f"**Parallax:** {intensity:.3f} | **{diag_text}**  \n"
-        f"**Device:** {device_label} | **Render Time:** {elapsed:.2f}s | **Codec:** H.264 (`libx264`, `yuv420p`)"
+        f"**Device:** {device_label} | **Render Time:** {elapsed:.2f}s | **Codec:** H.264 (`{codec_name}`, `yuv420p`)"
     )
     depth_vis = cv2.cvtColor(depth_gray, cv2.COLOR_GRAY2RGB)
     return depth_vis, str(out_path), status_text, diag_text

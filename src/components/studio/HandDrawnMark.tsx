@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import rough from "roughjs";
-import { evolvePath } from "@remotion/paths";
+import { getLength } from "@remotion/paths";
 import { interpolate, useCurrentFrame } from "remotion";
 
 export type HandDrawnVariant = "circle" | "underline" | "arrow";
@@ -22,7 +22,7 @@ export type HandDrawnMarkProps = {
 
 /**
  * Deterministic sketchy vector marks (highlighter circles, wobbling arrows, animated underlines)
- * built with roughjs generator + @remotion/paths evolvePath().
+ * built with roughjs generator + memoized @remotion/paths getLength() for O(1) dashoffset animation.
  */
 export const HandDrawnMark: React.FC<HandDrawnMarkProps> = ({
   variant = "circle",
@@ -93,6 +93,11 @@ export const HandDrawnMark: React.FC<HandDrawnMarkProps> = ({
     return dStrings;
   }, [variant, width, height, color, strokeWidth, roughness, seed]);
 
+  const pathLengths = useMemo(
+    () => paths.map((d) => (d ? getLength(d) : 0)),
+    [paths]
+  );
+
   const progress = interpolate(
     frame,
     [startFrame, startFrame + Math.max(1, durationInFrames)],
@@ -117,7 +122,8 @@ export const HandDrawnMark: React.FC<HandDrawnMarkProps> = ({
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         });
-        const evolved = evolvePath(localProgress, d);
+        const totalLen = pathLengths[idx] ?? 0;
+        const dashOffset = totalLen > 0 ? totalLen * (1 - localProgress) : 0;
         return (
           <path
             key={idx}
@@ -127,9 +133,9 @@ export const HandDrawnMark: React.FC<HandDrawnMarkProps> = ({
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeDasharray={evolved.strokeDasharray}
-            strokeDashoffset={evolved.strokeDashoffset}
-            opacity={localProgress > 0 ? 1 : 0}
+            strokeDasharray={totalLen}
+            strokeDashoffset={dashOffset}
+            opacity={localProgress > 0 && totalLen > 0 ? 1 : 0}
           />
         );
       })}
